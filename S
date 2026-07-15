@@ -1,0 +1,33 @@
+-- DEBUG: Find RemoteEvents in ReplicatedStorage
+local RS = game:GetService("ReplicatedStorage")
+
+local function FindRemotes(folder)
+    for _, child in ipairs(folder:GetChildren()) do
+        if child:IsA("RemoteEvent") then
+            warn("[REMOTE FOUND]", child.Name, "in", folder.Name)
+        elseif child:IsA("Folder") or child:IsA("Model") then
+            FindRemotes(child)
+        end
+    end
+end
+
+FindRemotes(RS)
+
+-- Hook ALL RemoteEvents globally (temporaire)
+local hooks = {}
+game:GetService("ReplicatedStorage").DescendantAdded:Connect(function(obj)
+    if obj:IsA("RemoteEvent") then
+        warn("[HOOKED]", obj.Name, "at", obj.Parent.Name)
+        local conn = obj.OnClientEvent:Connect(function(...)
+            warn("[FIRED]", obj.Name, "with", #({...}), "args")
+        end)
+        hooks[obj] = conn
+    end
+end)
+
+-- Also check current descendants
+for _, obj in ipairs(RS:GetDescendants()) do
+    if obj:IsA("RemoteEvent") then
+        warn("[ALREADY EXISTING]", obj.Name, "in", obj.Parent.Name)
+    end
+end
